@@ -1,0 +1,83 @@
+	public unsafe static FPVector2 GetBestSpawnPosition(Frame f, int teamID)
+	{
+		// RT8: levels have ~4 spawn points; with up to 8 players also try points beside each spawn
+		// (only where the way there is not blocked by level geometry) so players do not stack.
+		SpawnPoint[] spawnPoints = ((LevelData)f.RuntimeConfig.Map.Instance.UserAsset.Instance).SpawnPoints;
+		FP[] offsets = new FP[5] { FP._0, FP._1 + FP._0_50 + FP._0_10, -(FP._1 + FP._0_50 + FP._0_10), FP._3 + FP._0_20, -(FP._3 + FP._0_20) };
+		DynamicScene.LinecastOptions sideOptions = DynamicScene.LinecastOptions.SkipNormal | DynamicScene.LinecastOptions.SkipDynamic;
+		FP fP = FP.MinValue;
+		FPVector2 best = default(FPVector2);
+		bool found = false;
+		for (int pass = 0; pass < 2 && !found; pass++)
+		{
+			for (int i = 0; i < spawnPoints.Length; i++)
+			{
+				SpawnPoint spawnPoint = spawnPoints[i];
+				if (pass == 0 && spawnPoint.ID != -1 && spawnPoint.ID != teamID)
+				{
+					continue;
+				}
+				for (int o = 0; o < offsets.Length; o++)
+				{
+					FPVector2 candidate = spawnPoint.Position + new FPVector2(offsets[o], FP._0);
+					if (o > 0)
+					{
+						FP dist = FPMath.Abs(offsets[o]);
+						FPVector2 dir = (offsets[o] > FP._0) ? FPVector2.Right : FPVector2.Left;
+						using (DynamicHits side = f.Scene.Raycast(spawnPoint.Position, dir, dist + FP._0_50, GameSettings.Instance.LevelMask, sideOptions))
+						{
+							if (side.Count > 0)
+							{
+								continue;
+							}
+						}
+					}
+					FP fP2 = FP.MaxValue;
+					PlayerIterator allPlayers = f.GetAllPlayers();
+					while (allPlayers.Next())
+					{
+						FP sqrMagnitude = (candidate - allPlayers.Current->Transform2D.Position).SqrMagnitude;
+						if (sqrMagnitude < fP2)
+						{
+							fP2 = sqrMagnitude;
+						}
+					}
+					Frame.FrameFilters.EnemiesIterator enemiesIterator = f.Filters.Enemies();
+					while (enemiesIterator.Next())
+					{
+						FP sqrMagnitude2 = (candidate - enemiesIterator.Transform2D->Position).SqrMagnitude;
+						if (sqrMagnitude2 < fP2)
+						{
+							fP2 = sqrMagnitude2;
+						}
+					}
+					// small preference for the real spawn point over the side candidates
+					if (o > 0)
+					{
+						fP2 = fP2 * FP._0_75;
+					}
+					if (!found || fP2 > fP)
+					{
+						fP = fP2;
+						best = candidate;
+						found = true;
+					}
+				}
+			}
+		}
+		if (!found)
+		{
+			best = spawnPoints[0].Position;
+		}
+		FPVector2 fPVector = best;
+		DynamicScene.LinecastOptions options = DynamicScene.LinecastOptions.SkipNormal | DynamicScene.LinecastOptions.SkipDynamic;
+		using (DynamicHits dynamicHits = f.Scene.Raycast(fPVector, FPVector2.Down, 10, GameSettings.Instance.LevelMask, options))
+		{
+			if (dynamicHits.Count > 0)
+			{
+				dynamicHits.Sort(fPVector);
+				fPVector = dynamicHits[0].Point;
+			}
+		}
+		return fPVector + RootToCenter;
+	}

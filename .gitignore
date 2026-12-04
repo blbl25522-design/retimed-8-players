@@ -1,0 +1,7 @@
+# Game-derived material is never committed: it is regenerated from your own copy by build.ps1.
+decomp/
+src/
+release/files/
+*.dll
+*.log
+*.png

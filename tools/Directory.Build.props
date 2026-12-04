@@ -1,0 +1,23 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>11.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoStdLib>true</NoStdLib>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <Nullable>disable</Nullable>
+    <NoWarn>CS0618;CS0649;CS0169;CS0414;CS8981;CS0108;CS0114;CS1717;CS0162</NoWarn>
+    <Managed Condition="'$(Managed)' == ''">$(RETIMED_MANAGED)</Managed>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Managed)\mscorlib.dll" Private="false" />
+    <Reference Include="$(Managed)\System.dll" Private="false" />
+    <Reference Include="$(Managed)\System.Core.dll" Private="false" />
+    <Reference Include="$(Managed)\PhotonDeterministic.dll" Private="false" />
+    <Reference Include="$(Managed)\quantum.core.dll" Private="false" />
+    <Reference Include="$(Managed)\FastLinq.dll" Private="false" />
+  </ItemGroup>
+</Project>
