@@ -1,6 +1,6 @@
 // Retimed 8 players - per-player colour aura (thin glow on the body outline) and a coloured dot with the
 // player number above each head. FFA: each player has their own colour. Teams: the aura uses the team colour,
-// the dot keeps the player's own colour so teammates can still tell each other apart.
+// the dot also takes the team colour and the number tells teammates apart.
 using System;
 using System.Collections.Generic;
 using Quantum;
@@ -94,6 +94,7 @@ public static class RT8Overlay
 					int c = p->PlayerSkin.ColorID;
 					if (c >= 0 && c < Game.Assets.ColorSkins.Length) aura = Game.Assets.ColorSkins[c].Color;
 				}
+				e.Dot = aura;   // teams: dot in the team colour too, the number stays the player's own
 				if (aura != e.Aura) { e.Aura = aura; Recolor(e); }
 				DeathState ds = p->PlayerDeath.State;
 				e.Alive = ds == DeathState.Alive || ds == DeathState.Invincible;
@@ -213,7 +214,7 @@ public static class RT8Overlay
 				ring.R.sortingOrder = minOrder - 1;
 				// offset in world units relative to the body height, converted to the part's local space
 				float h = Mathf.Max(0.2f, ring.Src.bounds.size.y);
-				Vector3 world = new Vector3(ring.Dir.x, ring.Dir.y, 0f) * (h * 0.012f * ring.Dist);
+				Vector3 world = new Vector3(ring.Dir.x, ring.Dir.y, 0f) * (h * 0.016f * ring.Dist);
 				Vector3 ls = ring.Src.transform.lossyScale;
 				ring.R.transform.localPosition = new Vector3(world.x / NonZero(ls.x), world.y / NonZero(ls.y), 0.001f);
 			}
@@ -231,8 +232,8 @@ public static class RT8Overlay
 		if (_disc == null) _disc = MakeDisc(64);
 		if (_num == null) _num = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
 		int frame = Time.frameCount;
-		float size = Mathf.Max(16f, Screen.height / 34f);
-		_num.fontSize = Mathf.RoundToInt(size * 0.62f);
+		float size = Mathf.Max(13f, Screen.height / 46f);
+		_num.fontSize = Mathf.RoundToInt(size * 0.66f);
 		foreach (var e in Entries.Values)
 		{
 			if (e.Character == null || !e.Alive || frame - e.SeenFrame > 2) continue;
@@ -246,10 +247,10 @@ public static class RT8Overlay
 			if (body == null) continue;
 			Vector3 sp = Cam.WorldToScreenPoint(new Vector3(b.center.x, b.max.y, b.center.z));
 			if (sp.z < 0f) continue;
-			float x = sp.x, y = Screen.height - sp.y - size * 0.75f;
+			float x = sp.x, y = Screen.height - sp.y - size * 0.6f;
 			var r = new Rect(x - size / 2f, y - size, size, size);
 			GUI.color = new Color(0f, 0f, 0f, 0.6f);
-			GUI.DrawTexture(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), _disc);
+			GUI.DrawTexture(new Rect(r.x - 1.5f, r.y - 1.5f, r.width + 3f, r.height + 3f), _disc);
 			GUI.color = e.Dot;
 			GUI.DrawTexture(r, _disc);
 			GUI.color = Color.white;

@@ -12,9 +12,10 @@ An unofficial mod that raises **Retimed**'s local multiplayer from 4 to **8 play
 - **Input (Rewired):** 4 extra input players for pads 5–8. The keyboard keeps its slot.
 - **Character select:** the 4 rooms work as before. When they are full, any extra pad presses **A** (✕ on PlayStation) to join as P5–P8. A panel in the bottom-right lists slots P5–P8 with each player's number, face and name.
   - **Left/Right** changes the character, **Up/Down** changes the skin, **B** leaves.
-- **Player colours:** each player (1–8) has their own colour: a thin glow around the character's outline and a coloured dot with the player number above the head. In team mode the glow takes the team colour; the dot keeps the player's colour.
+- **Player colours:** each player (1–8) has their own colour: a thin glow around the character's outline and a coloured dot with the player number above the head. In team mode the glow and the dot take the team colour; the number stays the player's own.
 - **HUD and results:** 8 score panels and 8 result rows (free-for-all and 4v4 teams).
 - **Spawns:** extra spawn spots beside each original spawn point, so 8 players don't stack.
+- **Ammunition:** with more than 4 players each map gets extra ammo crates (up to 8, beside the spawn points) and crates refill a little faster. The maps themselves keep their size.
 - **Round points:** spread proportionally over 8 places.
 
 ## Requirements
@@ -44,7 +45,8 @@ powershell -ExecutionPolicy Bypass -File release\install.ps1
 | Path | What |
 |---|---|
 | `build.ps1` | decompile → patch → compile |
-| `tools/patch_state.py` | Quantum simulation: player count, entity pools, round/score tables, spawn logic |
+| `tools/patch_state.py` | Quantum simulation: player count, entity pools, round/score tables, spawn logic, extra ammo crates |
+| `tools/spawn_method.cs.txt`, `tools/ammo_method.cs.txt` | replacement spawn search and the extra-crate placement |
 | `tools/patch_acs.py` | game assembly: entry hook, view arrays, UI, character select guests |
 | `tools/RT8Overlay.cs` | player colour glow + number above the head |
 | `tools/RT8Mod.cs` | the mod class: Rewired players, guests P5–P8, HUD/end-screen layout, test driver |
@@ -79,7 +81,8 @@ powershell -ExecutionPolicy Bypass -File release\install.ps1
 1. ادخل Play ← Local. الغرف الأربع للاعبين 1–4 مثل العادة.
 2. لما تمتلئ الغرف، أي يد إضافية تضغط **A** (أو ✕ في يد سوني) تنضم كلاعب 5 إلى 8. مربع في أسفل يمين الشاشة يعرض خانات اللاعبين 5–8 برقم كل لاعب ووجه شخصيته واسمها.
 3. **يمين/يسار** يغير الشخصية، **أعلى/أسفل** يغير الشكل، **B** خروج.
-4. داخل المباراة لكل لاعب لون خاص: هالة خفيفة على حدود جسم الشخصية، ونقطة ملونة فوق رأسه برقمه. في مود الفرق تكون الهالة بلون الفريق.
+4. داخل المباراة لكل لاعب لون خاص: هالة خفيفة على حدود جسم الشخصية، ونقطة ملونة فوق رأسه برقمه. في مود الفرق تكون الهالة والنقطة بلون الفريق، والرقم يبقى رقم اللاعب.
+5. إذا كان عدد اللاعبين أكثر من 4، تنضاف صناديق رصاص إضافية في كل ماب (حتى 8 صناديق جنب نقاط الظهور)، والصناديق تتعبأ أسرع شوي.
 
 ### ملاحظات
 - **الأونلاين** مع لاعبين بدون المود ما يشتغل. أزل المود قبل اللعب أونلاين.

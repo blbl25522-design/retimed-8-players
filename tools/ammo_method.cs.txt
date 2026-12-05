@@ -1,0 +1,115 @@
+	// RT8: with more than 4 players, add up to as many extra crates as the level has (pool holds 8).
+	// They go beside the spawn points (on the ground under them, at the original crates' height above
+	// ground), as far as possible from the other crates. Runs once: afterwards the crate count differs.
+	public unsafe static void RT8ExtraCrates(Frame f)
+	{
+		if (f.RuntimeConfig.RoundSettings.CharacterSelection || f.GetPlayerCount(withoutDisabled: false) <= 4)
+		{
+			return;
+		}
+		LevelData levelData = f.Map.UserAsset.Instance as LevelData;
+		if (levelData == null || levelData.AmmunitionCrates == null || levelData.SpawnPoints == null)
+		{
+			return;
+		}
+		int baseCount = levelData.AmmunitionCrates.Length;
+		int count = 0;
+		AmmunitionCrateIterator it = f.GetAllAmmunitionCrates();
+		while (it.Next())
+		{
+			count++;
+		}
+		if (baseCount == 0 || count != baseCount || count >= 8)
+		{
+			return;
+		}
+		DynamicScene.LinecastOptions options = DynamicScene.LinecastOptions.SkipNormal | DynamicScene.LinecastOptions.SkipDynamic;
+		// height of the original crates above the ground
+		FP lift = FP._0;
+		bool haveLift = false;
+		for (int i = 0; i < baseCount && !haveLift; i++)
+		{
+			FPVector2 cp = levelData.AmmunitionCrates[i].Position;
+			using (DynamicHits hits = f.Scene.Raycast(cp, FPVector2.Down, 10, GameSettings.Instance.LevelMask, options))
+			{
+				if (hits.Count > 0)
+				{
+					hits.Sort(cp);
+					lift = cp.Y - hits[0].Point.Y;
+					haveLift = true;
+				}
+			}
+		}
+		// candidates: ground beside each spawn point (not through walls)
+		FP[] offsets = new FP[4] { FP._3 + FP._0_20, -(FP._3 + FP._0_20), FP._1 + FP._0_50 + FP._0_10, -(FP._1 + FP._0_50 + FP._0_10) };
+		FPVector2[] cand = new FPVector2[levelData.SpawnPoints.Length * offsets.Length];
+		int candCount = 0;
+		for (int i = 0; i < levelData.SpawnPoints.Length; i++)
+		{
+			FPVector2 sp = levelData.SpawnPoints[i].Position;
+			for (int o = 0; o < offsets.Length; o++)
+			{
+				FPVector2 dir = (offsets[o] > FP._0) ? FPVector2.Right : FPVector2.Left;
+				using (DynamicHits side = f.Scene.Raycast(sp, dir, FPMath.Abs(offsets[o]) + FP._0_50, GameSettings.Instance.LevelMask, options))
+				{
+					if (side.Count > 0)
+					{
+						continue;
+					}
+				}
+				FPVector2 c = sp + new FPVector2(offsets[o], FP._0);
+				using (DynamicHits down = f.Scene.Raycast(c, FPVector2.Down, 10, GameSettings.Instance.LevelMask, options))
+				{
+					if (down.Count == 0)
+					{
+						continue;
+					}
+					down.Sort(c);
+					if (sp.Y - down[0].Point.Y > FP._3)
+					{
+						continue;   // the spawn's floor does not continue here (ledge)
+					}
+					cand[candCount++] = new FPVector2(c.X, down[0].Point.Y + (haveLift ? lift : FP._0_50));
+				}
+			}
+		}
+		FPVector2[] placed = new FPVector2[8];
+		int placedCount = 0;
+		it = f.GetAllAmmunitionCrates();
+		while (it.Next())
+		{
+			placed[placedCount++] = it.Current->Transform2D.Position;
+		}
+		int want = Math.Min(baseCount, 8 - baseCount);
+		FP minDist = (FP)16;   // squared: at least 4 units from any other crate
+		for (int n = 0; n < want; n++)
+		{
+			int best = -1;
+			FP bestD = FP.MinValue;
+			for (int c = 0; c < candCount; c++)
+			{
+				FP d = FP.MaxValue;
+				for (int k = 0; k < placedCount; k++)
+				{
+					FP sq = (cand[c] - placed[k]).SqrMagnitude;
+					if (sq < d)
+					{
+						d = sq;
+					}
+				}
+				if (d >= minDist && d > bestD)
+				{
+					bestD = d;
+					best = c;
+				}
+			}
+			if (best < 0)
+			{
+				break;
+			}
+			AmmunitionCrate* crate = f.CreateAmmunitionCrate();
+			crate->RespawnableAmmunition.PreviouseSpawnTime = FP.UseableMin;
+			crate->Transform2D.Position = cand[best];
+			placed[placedCount++] = cand[best];
+		}
+	}

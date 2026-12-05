@@ -12,6 +12,7 @@ POOLS_RESIZE = {
     "DestructionPiece": (56, 126),
     "Bullet": (50, 90),
     "BulletRipple": (50, 90),
+    "AmmunitionCrate": (4, 8),           # extra crates when more than 4 players
 }
 OLD_TOTAL = 533
 NEW_TOTAL = OLD_TOTAL + sum(n - o for o, n in POOLS_RESIZE.values())
@@ -179,3 +180,16 @@ s = s.replace("\tpublic unsafe static void EndRound(Frame f, int mostKills, int 
               "\tprivate static int RT8Rank(int rank, int count, int len, int unused)\n\t{\n\t\tif (len <= 0) return 0;\n\t\tif (count <= len) return Math.Max(0, Math.Min(rank, len - 1));\n\t\treturn Math.Max(0, Math.Min(len - 1, (rank * (len - 1) + (count - 1) / 2) / (count - 1)));\n\t}\n\n\tpublic unsafe static void EndRound(Frame f, int mostKills, int roundScoreOfWinningTeam, bool victory)", 1)
 wr(p, s)
 print("\n".join(log[-3:]))
+
+# ---- ammunition: more crates (beside spawn points) and a respawn table that goes past 4 players
+p = SRC / "qsys/Quantum.Retimed.Systems/AmmunitionSystem.cs"; s = rd(p)
+s = sub_count(r"AmmunitionSpawnDurations = new FP\[5\] \{ 22, 22, 22, 20, 15 \}",
+              "AmmunitionSpawnDurations = new FP[10] { 22, 22, 22, 20, 15, 15, 14, 13, 12, 12 }", s, 1, "Ammo durations")
+s = sub_count(r"\t\tFP time = f\.Global->Time\.Time;\n\t\tModifier modifier = f\.Global->Modifier;",
+              "\t\tRT8ExtraCrates(f);\n\t\tFP time = f.Global->Time.Time;\n\t\tModifier modifier = f.Global->Modifier;", s, 1, "Ammo extra hook")
+i = s.rindex("\tpublic unsafe static FP AmmunitionSpawnDuration(Frame f)")
+s = s[:i] + pathlib.Path(__file__).with_name("ammo_method.cs.txt").read_text(encoding="utf-8").rstrip("\n") + "\n\n" + s[i:]
+if "using Quantum.Core;" not in s:
+    s = "using Quantum.Core;\n" + s
+wr(p, s)
+print("\n".join(log[-2:]))

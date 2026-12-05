@@ -18,6 +18,34 @@ public static class RT8Mod
 
 	public static void Log(string s) { Debug.Log("[RT8] " + s); }
 
+	// Extra ammunition crates (more than 4 players) have no object in the level scene: clone the first one
+	// and put it where the simulation placed the crate (same offset as the original crate 0 has).
+	public unsafe static AmmunitionReference AmmoReference(LevelReferences refs, Frame f, AmmunitionCrate* crate, int index)
+	{
+		AmmunitionReference[] arr = refs.AmmunitionReferences;
+		if (index < arr.Length && arr[index] != null && !arr[index].name.EndsWith("_RT8")) return arr[index];
+		AmmunitionReference src = arr[0];
+		AmmunitionReference clone = (index < arr.Length) ? arr[index] : null;
+		if (clone == null)
+		{
+			clone = UnityEngine.Object.Instantiate(src, src.transform.parent);
+			clone.name = src.name + "_RT8";
+			if (arr.Length <= index) { Array.Resize(ref arr, index + 1); refs.AmmunitionReferences = arr; }
+			arr[index] = clone;
+		}
+		Vector3 offset = Vector3.zero;
+		LevelData ld = f.Map.UserAsset.Instance as LevelData;
+		if (ld != null && ld.AmmunitionCrates != null && ld.AmmunitionCrates.Length > 0)
+		{
+			var p0 = ld.AmmunitionCrates[0].Position;
+			offset = src.transform.position - new Vector3(p0.X.AsFloat, p0.Y.AsFloat, src.transform.position.z);
+		}
+		var p = crate->Transform2D.Position;
+		clone.transform.position = new Vector3(p.X.AsFloat, p.Y.AsFloat, src.transform.position.z) + offset;
+		Log($"extra crate {index} at {clone.transform.position}");
+		return clone;
+	}
+
 	// ------------------------------------------------------------------ Rewired: 8 pads + keyboard
 	static bool _initDone;
 

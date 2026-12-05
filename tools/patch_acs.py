@@ -18,10 +18,11 @@ def rep(path, pairs):
 
 # ---------------------------------------------------------------- LocalComponents
 POOLS = {"Player": (5, 9), "PlayerHitboxPart": (56, 126), "DestructionPiece": (56, 126),
-         "Bullet": (50, 90), "BulletRipple": (50, 90)}
+         "Bullet": (50, 90), "BulletRipple": (50, 90), "AmmunitionCrate": (4, 8)}
 s = rd("LocalComponents.cs")
-for a, b in [("TOTAL_ENTITY_COUNT = 533", "TOTAL_ENTITY_COUNT = 757"),
-             ("new bool[533]", "new bool[757]"), ("new int[533]", "new int[757]"),
+for a, b in [("TOTAL_ENTITY_COUNT = 533", "TOTAL_ENTITY_COUNT = 761"),
+             ("new bool[533]", "new bool[761]"), ("new int[533]", "new int[761]"),
+             ("new LocalRespawnableAmmunition[4]", "new LocalRespawnableAmmunition[8]"),
              ("new DestructionPieceReference[56]", "new DestructionPieceReference[126]"),
              ("new LocalBulletRipple[50]", "new LocalBulletRipple[90]"),
              ("new LocalSlowmotionCircle[35]", "new LocalSlowmotionCircle[39]"),
@@ -101,6 +102,8 @@ shutil.copy(pathlib.Path(__file__).with_name("RT8Mod.cs"), A / "RT8Mod.cs")
 shutil.copy(pathlib.Path(__file__).with_name("RT8Overlay.cs"), A / "RT8Overlay.cs")
 # per-player aura + head number
 rep("QuantumWorld.cs", [("\t\tDeathSystem.ApplyDeathPieces(current, LocalComponents);\n", "\t\tDeathSystem.ApplyDeathPieces(current, LocalComponents);\n\t\tRT8Overlay.Track(current, LocalComponents, Session.LocalPlayerIndices, MainCamera);\n", 1)])
+# extra crates have no scene object: clone one
+rep("QuantumWorld.cs", [("References.AmmunitionReferences[entityRef.Index];", "RT8Mod.AmmoReference(References, current, ptr4, entityRef.Index);", 1)])
 print("\n".join(log))
 
 # end screen (teams): each further teammate is shifted by TeamScoreHorizontalOffset; designed for 2v2.
