@@ -16,7 +16,7 @@ public static class RT8Mod
 
 	public static readonly List<PlayerStartSetting> Guests = new List<PlayerStartSetting>();
 
-	static void Log(string s) { Debug.Log("[RT8] " + s); }
+	public static void Log(string s) { Debug.Log("[RT8] " + s); }
 
 	// ------------------------------------------------------------------ Rewired: 8 pads + keyboard
 	static bool _initDone;
@@ -580,39 +580,78 @@ public class RT8Behaviour : MonoBehaviour
 	void OnGUI()
 	{
 		Game g = Game.Current;
-		if (g == null || g.State != EGameState.CharacterSelection) return;
+		if (g == null) return;
+		if (g.State == EGameState.Play || g.State == EGameState.CharacterSelection) RT8Overlay.DrawHeads();
+		if (g.State != EGameState.CharacterSelection) return;
 		if (_style == null)
 		{
 			_style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 40), fontStyle = FontStyle.Bold };
 			_style.normal.textColor = Color.white;
+			_small = new GUIStyle(_style) { fontSize = Mathf.Max(11, Screen.height / 56), fontStyle = FontStyle.Normal };
+			_numStyle = new GUIStyle(_style) { alignment = TextAnchor.MiddleCenter };
 		}
 		float h = _style.fontSize * 1.6f;
-		float w = _style.fontSize * 22f;
-		float x = Screen.width - w - 10f, y = 10f;
-		float rowH = h * 1.5f;                           // guest rows are taller to fit the face icon
-		float total = h + (RT8Mod.Guests.Count == 0 ? h : rowH * RT8Mod.Guests.Count);
+		float w = _style.fontSize * 20f;
+		float rowH = h * 1.5f;
+		float total = h + rowH * 4 + _small.fontSize * 1.8f;
+		// bottom-right: open sky in the character-select level, so the 4 rooms stay visible
+		float x = Screen.width - w - 18f, y = Screen.height - total - 18f;
 		GUI.color = new Color(0f, 0f, 0f, 0.55f);
 		GUI.DrawTexture(new Rect(x - 8, y - 4, w + 16, total + 8), Texture2D.whiteTexture);
 		GUI.color = Color.white;
-		GUI.Label(new Rect(x, y, w, h), "Extra players (P5-P8): press A", _style);
+		GUI.Label(new Rect(x, y, w, h), "Extra players (P5-P8)", _style);
 		y += h;
-		if (RT8Mod.Guests.Count == 0)
+		bool team = g.PlayRoundSettings.TeamMode == TeamMode.Team;
+		for (int i = 0; i < 4; i++)
 		{
-			GUI.Label(new Rect(x, y, w, h), "(A = join, arrows = change skin, B = leave)", _style);
-		}
-		for (int i = 0; i < RT8Mod.Guests.Count; i++)
-		{
-			var gs = RT8Mod.Guests[i];
-			var skin = Game.Assets.CharacterSkins[gs.BaseSkinID];
-			float icon = rowH - 4f;
-			Sprite head = null;
-			if (skin.Subskins != null && gs.SubSkinID >= 0 && gs.SubSkinID < skin.Subskins.Length) head = skin.Subskins[gs.SubSkinID].HeadAlive;
-			DrawSprite(new Rect(x, y + 2f, icon, icon), head);
-			GUI.color = Game.Assets.ColorSkins[gs.ColorID].Color;
-			GUI.Label(new Rect(x + icon + 10f, y + (rowH - h) * 0.5f, w - icon - 10f, h), $"P{RT8Mod.RoomCount + 1 + i}: {skin.Name}" + (g.PlayRoundSettings.TeamMode == TeamMode.Team ? $"  team {gs.TeamID + 1}" : ""), _style);
+			int num = RT8Mod.RoomCount + 1 + i;
+			float icon = rowH - 6f;
+			// player number disc in the player's colour (same as the dot above the head in game)
+			Color pc = RT8Overlay.ColorFor(num);
+			var disc = new Rect(x, y + 3f, icon, icon);
+			GUI.color = pc;
+			GUI.DrawTexture(disc, Disc());
+			GUI.color = Color.white;
+			_numStyle.normal.textColor = (pc.r * 0.3f + pc.g * 0.59f + pc.b * 0.11f) > 0.6f ? Color.black : Color.white;
+			GUI.Label(disc, num.ToString(), _numStyle);
+			float tx = x + icon + 10f;
+			if (i < RT8Mod.Guests.Count)
+			{
+				var gs = RT8Mod.Guests[i];
+				var skin = Game.Assets.CharacterSkins[gs.BaseSkinID];
+				Sprite head = null;
+				if (skin.Subskins != null && gs.SubSkinID >= 0 && gs.SubSkinID < skin.Subskins.Length) head = skin.Subskins[gs.SubSkinID].HeadAlive;
+				DrawSprite(new Rect(tx, y + 3f, icon, icon), head);
+				GUI.color = pc;
+				GUI.Label(new Rect(tx + icon + 8f, y + (rowH - h) * 0.5f, w - (tx - x) - icon - 8f, h), skin.Name + (team ? $"  (team {gs.TeamID + 1})" : ""), _style);
+			}
+			else
+			{
+				GUI.color = new Color(1f, 1f, 1f, 0.55f);
+				GUI.Label(new Rect(tx, y + (rowH - h) * 0.5f, w - (tx - x), h), "Press A / ✕ to join", _style);
+			}
 			GUI.color = Color.white;
 			y += rowH;
 		}
+		GUI.color = new Color(1f, 1f, 1f, 0.8f);
+		GUI.Label(new Rect(x, y, w, _small.fontSize * 1.8f), "Arrows: change character / skin     B / ◯: leave", _small);
 		GUI.color = Color.white;
+	}
+
+	GUIStyle _small, _numStyle;
+	static Texture2D _disc;
+	static Texture2D Disc()
+	{
+		if (_disc != null) return _disc;
+		int n = 64; float c = (n - 1) / 2f;
+		_disc = new Texture2D(n, n, TextureFormat.ARGB32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+		for (int yy = 0; yy < n; yy++)
+			for (int xx = 0; xx < n; xx++)
+			{
+				float d = Mathf.Sqrt((xx - c) * (xx - c) + (yy - c) * (yy - c));
+				_disc.SetPixel(xx, yy, new Color(1f, 1f, 1f, Mathf.Clamp01(c - d + 0.5f)));
+			}
+		_disc.Apply();
+		return _disc;
 	}
 }

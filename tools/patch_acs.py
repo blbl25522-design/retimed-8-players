@@ -98,6 +98,9 @@ rep("CharacterSelection.cs", [
 ])
 
 shutil.copy(pathlib.Path(__file__).with_name("RT8Mod.cs"), A / "RT8Mod.cs")
+shutil.copy(pathlib.Path(__file__).with_name("RT8Overlay.cs"), A / "RT8Overlay.cs")
+# per-player aura + head number
+rep("QuantumWorld.cs", [("\t\tDeathSystem.ApplyDeathPieces(current, LocalComponents);\n", "\t\tDeathSystem.ApplyDeathPieces(current, LocalComponents);\n\t\tRT8Overlay.Track(current, LocalComponents, Session.LocalPlayerIndices, MainCamera);\n", 1)])
 print("\n".join(log))
 
 # end screen (teams): each further teammate is shifted by TeamScoreHorizontalOffset; designed for 2v2.
