@@ -7,6 +7,14 @@ An unofficial mod that raises **Retimed**'s local multiplayer from 4 to **8 play
 
 [العربية ↓](#بالعربي)
 
+![8 players free-for-all](docs/ffa-8-players.png)
+
+| Teams 4v4 | Character select (P5-P8 panel) |
+|---|---|
+| ![Teams 4v4](docs/teams-4v4.png) | ![Character select](docs/character-select.png) |
+| **Player colours + numbers** | **8-player results** |
+| ![Player colours](docs/player-colours.png) | ![Results](docs/results.png) |
+
 ## What it changes
 - **Simulation (Photon Quantum):** 9 player slots instead of 5, and bigger entity pools for players, bullets and debris.
 - **Input (Rewired):** 4 extra input players for pads 5–8. The keyboard keeps its slot.
