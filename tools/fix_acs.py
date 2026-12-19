@@ -6,6 +6,9 @@ def fix(fn, pairs):
     p = base / fn
     s = p.read_text(encoding="utf-8")
     for a, b in pairs:
+        # depending on how ILSpy resolves the framework it may already emit the compatible form
+        if a not in s and "[^1]" in a:
+            continue
         assert a in s, (fn, a)
         s = s.replace(a, b)
     p.write_text(s, encoding="utf-8")

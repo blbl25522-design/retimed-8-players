@@ -6,7 +6,7 @@
 #   .\build.ps1                      # auto-detects the Steam install
 #   .\build.ps1 -Game "E:\Steam\steamapps\common\Retimed\Windows"
 #   .\build.ps1 -Vanilla             # recompile without patches (sanity check)
-param([string]$Game = "", [string]$Dotnet = "dotnet", [string]$IlSpy = "ilspycmd", [switch]$Vanilla, [switch]$Redecompile)
+param([string]$Game = "", [string]$Dotnet = "dotnet", [string]$IlSpy = "ilspycmd", [string]$Python = "python", [switch]$Vanilla, [switch]$Redecompile)
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 . (Join-Path $root "release\find-retimed.ps1")
@@ -14,8 +14,10 @@ if (-not $Game) { $Game = Find-Retimed }
 $managed = Join-Path $Game "Retimed_Data\Managed"
 if (-not (Test-Path (Join-Path $managed "Assembly-CSharp.dll"))) { throw "Retimed not found. Pass -Game 'path\to\Retimed\Windows'." }
 # If the mod is already installed, decompile the original DLLs from the backup, not the modded ones.
+# (After a Steam update the game DLLs are original again and the old backup is stale: use the game's own.)
 $orig = $managed
-if (Test-Path (Join-Path $managed "RT8_backup\Assembly-CSharp.dll")) {
+$modded = Select-String -Path (Join-Path $managed "Assembly-CSharp.dll") -Pattern "RT8Overlay" -SimpleMatch -Quiet
+if ($modded -and (Test-Path (Join-Path $managed "RT8_backup\Assembly-CSharp.dll"))) {
   # ILSpy needs the other game libraries next to each DLL, so stage a full copy with the originals put back.
   $orig = Join-Path $env:TEMP "rt8_managed_orig"
   if (Test-Path $orig) { Remove-Item $orig -Recurse -Force }
@@ -30,6 +32,10 @@ $env:DOTNET_ROLL_FORWARD = "Major"
 $env:RETIMED_MANAGED = $managed
 $names = @{ "quantum.state" = "qstate"; "quantum.systems" = "qsys"; "Assembly-CSharp" = "acs" }
 $decomp = Join-Path $root "decomp"
+# re-decompile when the game's DLLs changed (Steam update)
+$hash = ($names.Keys | Sort-Object | ForEach-Object { (Get-FileHash (Join-Path $orig "$_.dll") -Algorithm SHA256).Hash }) -join ","
+$hashFile = Join-Path $decomp "source.hash"
+if ((Test-Path $hashFile) -and ((Get-Content $hashFile -Raw).Trim() -ne $hash)) { $Redecompile = $true }
 foreach ($n in $names.Keys) {
   $out = Join-Path $decomp $n
   if ($Redecompile -and (Test-Path $out)) { Remove-Item $out -Recurse -Force }
@@ -39,6 +45,7 @@ foreach ($n in $names.Keys) {
     if ($LASTEXITCODE -ne 0) { throw "ilspycmd failed on $n" }
   }
 }
+Set-Content $hashFile $hash
 
 $src = Join-Path $root "src"
 $tools = Join-Path $root "tools"
@@ -52,12 +59,12 @@ foreach ($n in $names.Keys) {
   Copy-Item (Join-Path $tools "UnsafeShim.cs") $d
   Copy-Item (Join-Path $tools "$n.csproj") $d
 }
-python (Join-Path $tools "fix_state.py") $src; if ($LASTEXITCODE) { throw "fix_state.py failed" }
+& $Python (Join-Path $tools "fix_state.py") $src; if ($LASTEXITCODE) { throw "fix_state.py failed" }
 
-python (Join-Path $tools "fix_acs.py") (Join-Path $src "acs"); if ($LASTEXITCODE) { throw "fix_acs.py failed" }
+& $Python (Join-Path $tools "fix_acs.py") (Join-Path $src "acs"); if ($LASTEXITCODE) { throw "fix_acs.py failed" }
 if (-not $Vanilla) {
-  python (Join-Path $tools "patch_state.py") $src > (Join-Path $root "patch_state.log"); if ($LASTEXITCODE) { throw "patch_state.py failed (game version changed?)" }
-  python (Join-Path $tools "patch_acs.py") (Join-Path $src "acs") > (Join-Path $root "patch_acs.log"); if ($LASTEXITCODE) { throw "patch_acs.py failed (game version changed?)" }
+  & $Python (Join-Path $tools "patch_state.py") $src > (Join-Path $root "patch_state.log"); if ($LASTEXITCODE) { throw "patch_state.py failed (game version changed?)" }
+  & $Python (Join-Path $tools "patch_acs.py") (Join-Path $src "acs") > (Join-Path $root "patch_acs.log"); if ($LASTEXITCODE) { throw "patch_acs.py failed (game version changed?)" }
 }
 "Building ..."
 & $Dotnet build (Join-Path $src "acs") -c Release > (Join-Path $root "build.log")

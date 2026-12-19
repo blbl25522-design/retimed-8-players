@@ -26,26 +26,31 @@ An unofficial mod that raises **Retimed**'s local multiplayer from 4 to **8 play
 - **Ammunition:** with more than 4 players each map gets extra ammo crates (up to 8, beside the spawn points) and crates refill a little faster. The maps themselves keep their size.
 - **Round points:** spread proportionally over 8 places.
 
-## Requirements
-- Retimed on Steam (Windows).
-- [.NET SDK 6 or newer](https://dotnet.microsoft.com/download)
-- ILSpy command line: `dotnet tool install -g ilspycmd`
-- Python 3
+## Install (one click)
+1. On this page click **Code → Download ZIP** and extract it anywhere.
+2. Close Retimed, then double-click **`Install.bat`**.
+3. Wait until it says **Done** (the first time it downloads its build tools, about 350 MB, into a `.tools` folder inside the mod folder; nothing is installed on your system). Then start the game.
 
-## Build and install
-```powershell
-git clone <this repo>
-cd retimed-8-players
-powershell -ExecutionPolicy Bypass -File build.ps1
-powershell -ExecutionPolicy Bypass -File release\install.ps1
-```
-- `build.ps1` finds the game in your Steam libraries (or pass `-Game "path\to\Retimed\Windows"`). It decompiles the game's `quantum.state`, `quantum.systems` and `Assembly-CSharp` locally, applies `tools/patch_*.py`, recompiles them and writes the 3 DLLs to `release\files`.
-- `install.ps1` backs up the original DLLs once (to `Retimed_Data\Managed\RT8_backup`), then copies the mod in.
-- Uninstall: `powershell -ExecutionPolicy Bypass -File release\uninstall.ps1`, or use Steam's **Verify integrity of game files**.
+- Game not in a Steam library it can find? Run `Install.bat "E:\path\to\Retimed\Windows"` from a command prompt.
+- **Uninstall:** double-click **`Uninstall.bat`**, or use Steam's **Verify integrity of game files**.
+- **After a Steam update** of the game, run `Install.bat` again.
+
+### Why is there no direct download of the modded files?
+The mod changes the game's own code files (`Assembly-CSharp.dll`, `quantum.state.dll`, `quantum.systems.dll`).
+Sharing those files would mean distributing the developers' code, which isn't allowed. So the installer builds
+the mod on your PC from **your own copy** of the game: the repository contains only the mod's code.
+
+### What Install.bat does (manual build)
+It downloads portable .NET SDK 8, `ilspycmd` 8.2.0.7535 and Python 3.12 into `.tools\`, then runs
+`build.ps1` (decompiles the three game DLLs locally, applies `tools/patch_*.py`, recompiles them into
+`release\files`) and `release\install.ps1` (backs up the originals once to `Retimed_Data\Managed\RT8_backup`
+and copies the mod in). You can run those two scripts yourself with your own tools
+(`build.ps1 -Dotnet ... -IlSpy ... -Python ...`). If a patch script stops with an assertion after a game update,
+see [AI_INSTALL.md](AI_INSTALL.md) for how to update it.
 
 ## Notes
 - **Online play** with people who don't have the mod won't work (the simulation size is different). Uninstall the mod before playing online.
-- A **Steam update** replaces the DLLs: build and install again. If a patch script stops with an assertion, the game's code changed and the script needs updating.
+- A **Steam update** replaces the DLLs: run `Install.bat` again. If it stops with an assertion, the game's code changed and the patch scripts need updating.
 - **Controllers:** Windows supports only 4 XInput (Xbox-style) pads. For 8 players use, for example, 4 Xbox + 4 PlayStation, or 8 PlayStation pads, with Steam Input **off** for PlayStation pads.
 - Story mode is unchanged.
 
@@ -72,18 +77,15 @@ Retimed belongs to its developers. This is a fan mod, not affiliated with them.
 
 > المستودع فيه كود المود فقط. **ما فيه أي ملفات من اللعبة ولا كود مفكوك ولا ملفات DLL جاهزة.** تبني المود بنفسك من نسختك من اللعبة على Steam.
 
-### المتطلبات
-- Retimed على Steam (ويندوز).
-- .NET SDK إصدار 6 أو أحدث.
-- أداة ILSpy: `dotnet tool install -g ilspycmd`
-- Python 3
+### التثبيت (بضغطة وحدة)
+1. من هذه الصفحة اضغط **Code ← Download ZIP** وفك الضغط في أي مكان.
+2. سكّر اللعبة، وبعدين دبل كلك على **`Install.bat`**.
+3. انتظر لين تطلع كلمة **Done**. أول مرة ينزّل أدوات البناء (حوالي 350 ميغا) داخل مجلد المود نفسه، وما يثبّت شي على جهازك. بعدها شغّل اللعبة.
 
-### البناء والتثبيت
-```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1
-powershell -ExecutionPolicy Bypass -File release\install.ps1
-```
-- للإزالة: `powershell -ExecutionPolicy Bypass -File release\uninstall.ps1`، أو من Steam: Verify integrity of game files.
+- للإزالة: دبل كلك على **`Uninstall.bat`**، أو من Steam: Verify integrity of game files.
+- بعد أي **تحديث للعبة من Steam** شغّل `Install.bat` مرة ثانية.
+
+**ليش ما فيه تحميل مباشر للملفات المعدّلة؟** المود يعدّل على ملفات برمجة اللعبة نفسها، ونشر هذي الملفات مخالف لحقوق المطوّرين. عشان كذا المثبّت يبني المود على جهازك من نسختك الأصلية للعبة، والمستودع فيه كود المود فقط.
 
 ### طريقة اللعب
 1. ادخل Play ← Local. الغرف الأربع للاعبين 1–4 مثل العادة.
@@ -94,5 +96,4 @@ powershell -ExecutionPolicy Bypass -File release\install.ps1
 
 ### ملاحظات
 - **الأونلاين** مع لاعبين بدون المود ما يشتغل. أزل المود قبل اللعب أونلاين.
-- بعد أي **تحديث من Steam** ابنِ المود وثبّته من جديد.
 - **اليدات:** ويندوز يدعم 4 يدات إكس بوكس (XInput) فقط. استخدم مثلاً 4 إكس بوكس + 4 سوني، أو 8 سوني، وخلّ Steam Input مطفأ ليدات سوني.

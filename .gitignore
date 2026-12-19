@@ -6,3 +6,4 @@ release/files/
 *.log
 *.png
 !docs/*.png
+.tools/

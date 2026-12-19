@@ -8,6 +8,9 @@ if (-not (Test-Path (Join-Path $managed "Assembly-CSharp.dll"))) { throw "Retime
 if (-not (Test-Path (Join-Path $PSScriptRoot "files\Assembly-CSharp.dll"))) { throw "Mod DLLs not built yet: run build.ps1 first." }
 $backup = Join-Path $managed "RT8_backup"
 $files = "Assembly-CSharp.dll", "quantum.state.dll", "quantum.systems.dll"
+# no backup yet, or Steam updated the game since (its DLLs are original again): (re)make the backup
+$modded = Select-String -Path (Join-Path $managed "Assembly-CSharp.dll") -Pattern "RT8Overlay" -SimpleMatch -Quiet
+if ((Test-Path $backup) -and -not $modded) { Remove-Item $backup -Recurse -Force }
 if (-not (Test-Path $backup)) {
   New-Item -ItemType Directory $backup | Out-Null
   foreach ($f in $files) { Copy-Item (Join-Path $managed $f) $backup }
